@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora House — Curling Club</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="club-header">
+  <div id="club-badge" aria-hidden="true"></div>
+  <div>
+    <h1>Aurora House</h1>
+    <p>Curling Club · Ember vs Glacier</p>
+  </div>
+  <div id="header-actions">
+    <button id="help-button" type="button">How to play</button>
+    <button id="sound-button" type="button">Sound on</button>
+    <button id="new-match-button" type="button">New match</button>
+  </div>
+</header>
+
+<main id="layout">
+  <section id="rink-wrap">
+    <canvas id="rink" width="960" height="720" aria-label="Curling sheet"></canvas>
+    <div id="title-overlay">
+      <h2 id="title-heading">Aurora House Curling Club</h2>
+      <p id="title-tagline">Draw to the button. Guard the shot rock. Sweep it home.</p>
+      <div id="title-options">
+        <label>Mode
+          <select id="mode-select">
+            <option value="ai" selected>You vs the skip (AI)</option>
+            <option value="2p">Two players, one sheet</option>
+            <option value="practice">Practice ice</option>
+          </select>
+        </label>
+        <label>Skip
+          <select id="difficulty-select">
+            <option value="club">Club</option>
+            <option value="pro" selected>Pro</option>
+            <option value="skip">Championship skip</option>
+          </select>
+        </label>
+        <label>Ends
+          <select id="ends-select">
+            <option value="4">4 ends</option>
+            <option value="6" selected>6 ends</option>
+            <option value="8">8 ends</option>
+            <option value="10">10 ends</option>
+          </select>
+        </label>
+      </div>
+      <button id="start-button" type="button">Take the ice</button>
+      <p id="title-controls">Mouse aims · wheel sets weight · Q / E choose the turn ·
+        Space delivers · hold S or the mouse to sweep</p>
+    </div>
+    <div id="help-overlay" hidden>
+      <h2>How to play</h2>
+      <ul>
+        <li><strong>Aim</strong> with the mouse (or A / D). The dotted line is the
+          stone's predicted path, curl included; the dashed circle is where it
+          stops untouched.</li>
+        <li><strong>Weight</strong> with the mouse wheel (or W / S before delivery):
+          guard, draw, hack, takeout and peel weights are labelled honestly.</li>
+        <li><strong>Turn</strong> with Q (in-turn) and E (out-turn). The stone curls
+          late, as it slows — aim wide of the broom and let it bend back.</li>
+        <li><strong>Deliver</strong> with Space or the Deliver button.</li>
+        <li><strong>Sweep</strong> by holding S or the mouse button while the stone
+          slides: sweeping makes it run longer and straighter. Let go to let it curl.</li>
+        <li>Eight stones each per end. Only the team with the closest stone scores,
+          one point per stone closer than the opponents' best. The hammer throws
+          last; score and you hand the hammer over, blank the end and you keep it.</li>
+        <li>Guards in the free guard zone cannot be removed before the fifth stone.
+          Stones short of the hog line, through the back line, or off the side are out.</li>
+      </ul>
+      <button id="help-close-button" type="button">Back to the ice</button>
+    </div>
+  </section>
+
+  <aside id="side-panel">
+    <section id="scoreboard-card">
+      <h2 id="scoreboard-title">Scoreboard</h2>
+      <table id="scoreboard">
+        <thead><tr id="scoreboard-head"></tr></thead>
+        <tbody id="scoreboard-body"></tbody>
+      </table>
+      <div id="hammer-line"></div>
+      <div id="stones-remaining"></div>
+    </section>
+
+    <section id="shot-card">
+      <h2 id="turn-heading">Ember to throw</h2>
+      <p id="plan-line">Draw to the button</p>
+      <div id="weight-gauge" aria-label="Shot weight">
+        <div id="weight-fill"></div>
+        <div id="weight-marker"></div>
+      </div>
+      <div id="weight-labels">
+        <span>Guard</span><span>Draw</span><span>Hack</span><span>Takeout</span><span>Peel</span>
+      </div>
+      <p id="weight-readout">Button weight</p>
+      <div id="curl-control">
+        <button id="curl-left-button" type="button">Q · In-turn</button>
+        <div id="curl-indicator" aria-hidden="true"><span id="curl-arrow">↩</span></div>
+        <button id="curl-right-button" type="button">Out-turn · E</button>
+      </div>
+      <button id="deliver-button" type="button">Deliver the stone</button>
+      <button id="sweep-button" type="button">Hold to sweep</button>
+      <p id="message-line"></p>
+    </section>
+
+    <section id="club-card">
+      <h2>Tonight at the club</h2>
+      <p id="club-note">Fresh pebble, keen ice, and the aurora over the roof.
+        The skip is reading the house — make her think.</p>
+      <div id="keys-line">A/D aim · W/S weight · Q/E turn · Space deliver ·
+        hold S sweep · P pause · M mute · H help</div>
+    </section>
+  </aside>
+</main>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
