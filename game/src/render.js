@@ -126,6 +126,7 @@ function drawIce(ctx, state) {
   ctx.fillStyle = ice;
   ctx.fillRect(SHEET_VIEW.x, sheetTop, SHEET_VIEW.width, sheetBottom - sheetTop);
 
+  drawAuroraReflection(ctx, state, sheetTop, sheetBottom);
   drawPebble(ctx, state, sheetTop, sheetBottom);
   drawSheetLines(ctx, state);
   drawHouse(ctx, state);
@@ -133,8 +134,57 @@ function drawIce(ctx, state) {
   drawStands(ctx, sheetTop, sheetBottom);
 }
 
-// Spectators in the stands when the camera is wide enough to see them:
-// rows of club members in Ember red and Glacier blue, scarves and all.
+// Aurora light reflected in the ice: broad green-violet ribbons running
+// the length of the sheet under floodlight pools, so the rink itself
+// carries the Aurora House name, not just the sky above it.
+function drawAuroraReflection(ctx, state, sheetTop, sheetBottom) {
+  const cam = state.camera;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(SHEET_VIEW.x, sheetTop, SHEET_VIEW.width, sheetBottom - sheetTop);
+  ctx.clip();
+  const ribbons = [
+    ['rgba(64,224,170,0.20)', 0.22, 0.16],
+    ['rgba(84,160,255,0.17)', 0.52, 0.22],
+    ['rgba(176,110,255,0.15)', 0.8, 0.15],
+  ];
+  for (const [colour, frac, widthFrac] of ribbons) {
+    const cy = sheetTop + (sheetBottom - sheetTop) * frac;
+    const half = (sheetBottom - sheetTop) * widthFrac;
+    const grad = ctx.createLinearGradient(0, cy - half, 0, cy + half);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, colour);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    for (let x = SHEET_VIEW.x; x <= SHEET_VIEW.x + SHEET_VIEW.width; x += 32) {
+      const wx = cam.cx + (x - SHEET_VIEW.x - SHEET_VIEW.width / 2) / cam.scale;
+      const y = cy + Math.sin(wx / 3.1 + frac * 9) * half * 0.55;
+      if (x === SHEET_VIEW.x) ctx.moveTo(x, y - half); else ctx.lineTo(x, y - half);
+    }
+    for (let x = SHEET_VIEW.x + SHEET_VIEW.width; x >= SHEET_VIEW.x; x -= 32) {
+      const wx = cam.cx + (x - SHEET_VIEW.x - SHEET_VIEW.width / 2) / cam.scale;
+      const y = cy + Math.sin(wx / 3.1 + frac * 9) * half * 0.55;
+      ctx.lineTo(x, y + half);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Floodlight pools: warm night-game light falling on the house end.
+  for (const wx of [2, 10.5, SHEET.houseX]) {
+    const p = worldToScreen(cam, wx, 0);
+    if (p.x < SHEET_VIEW.x - 220 || p.x > SHEET_VIEW.x + SHEET_VIEW.width + 220) continue;
+    const pool = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, cam.scale * 4.6);
+    pool.addColorStop(0, 'rgba(255,236,190,0.20)');
+    pool.addColorStop(1, 'rgba(255,236,190,0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(p.x - cam.scale * 4.6, sheetTop, cam.scale * 9.2, sheetBottom - sheetTop);
+  }
+  ctx.restore();
+}
+
+// Spectators as a grandstand silhouette: dark heads and shoulders in
+// tiered rows, picked out by warm stand lights, when the camera is wide.
 function drawStands(ctx, sheetTop, sheetBottom) {
   const bands = [
     { from: SHEET_VIEW.y + 58, to: sheetTop - 34 },
@@ -142,22 +192,50 @@ function drawStands(ctx, sheetTop, sheetBottom) {
   ];
   for (const band of bands) {
     if (band.to - band.from < 42) continue;
-    ctx.fillStyle = 'rgba(13,34,56,0.96)';
+    const grad = ctx.createLinearGradient(0, band.from, 0, band.to);
+    grad.addColorStop(0, '#0a1c30');
+    grad.addColorStop(1, '#122c49');
+    ctx.fillStyle = grad;
     ctx.fillRect(SHEET_VIEW.x, band.from, SHEET_VIEW.width, band.to - band.from);
-    const colours = ['#8a4a3d', '#3d648a', '#8a7648', '#7d8fa0', '#3d7a6e', '#655a85'];
-    for (let row = 0; row < 4; row++) {
-      const y = band.from + 16 + row * ((band.to - band.from - 24) / 3);
-      for (let x = SHEET_VIEW.x + 22; x < SHEET_VIEW.x + SHEET_VIEW.width - 14; x += 27) {
+    // Stand lights along the fascia.
+    for (let x = SHEET_VIEW.x + 30; x < SHEET_VIEW.x + SHEET_VIEW.width - 10; x += 86) {
+      const glow = ctx.createRadialGradient(x, band.from + 7, 1, x, band.from + 7, 26);
+      glow.addColorStop(0, 'rgba(255,217,138,0.85)');
+      glow.addColorStop(1, 'rgba(255,217,138,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, band.from + 7, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe9b8';
+      ctx.beginPath();
+      ctx.arc(x, band.from + 7, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const rows = 3;
+    for (let row = 0; row < rows; row++) {
+      const y = band.from + 30 + row * ((band.to - band.from - 34) / (rows - 1 || 1));
+      const shade = ['#1d3d5c', '#17324e', '#10263e'][row];
+      for (let x = SHEET_VIEW.x + 20 + row * 13; x < SHEET_VIEW.x + SHEET_VIEW.width - 12; x += 34) {
         const n = Math.round(x * 3 + y * 7);
-        if (seeded(n) < 0.34) continue;
+        if (seeded(n) < 0.22) continue;
+        const jx = x + (seeded(n + 1) - 0.5) * 8;
+        // Shoulders, then head — one dark silhouette, rim-lit from above.
+        ctx.fillStyle = shade;
         ctx.beginPath();
-        ctx.arc(x + (seeded(n + 1) - 0.5) * 7, y, 4.6, 0, Math.PI * 2);
-        ctx.fillStyle = colours[Math.floor(seeded(n + 2) * colours.length)];
+        ctx.ellipse(jx, y + 7, 10.5, 7.5, 0, Math.PI, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(x + (seeded(n + 1) - 0.5) * 7, y - 4.5, 2.9, 0, Math.PI * 2);
-        ctx.fillStyle = '#f0c8a8';
+        ctx.arc(jx, y - 2, 5.6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(255,217,138,0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(jx, y - 2, 5.6, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        if (seeded(n + 3) > 0.82) {
+          ctx.fillStyle = seeded(n + 4) > 0.5 ? 'rgba(255,138,112,0.8)' : 'rgba(99,179,236,0.8)';
+          ctx.fillRect(jx - 6, y + 2.5, 12, 3);
+        }
       }
     }
   }
@@ -449,21 +527,37 @@ function drawSweepers(ctx, state, timeMs) {
   const stone = state.deliveredStone;
   if (!stone || !stone.live) return;
   const team = TEAMS[stone.team];
+  // Speed streaks streaming off the stone while the brushes work.
+  const sp = worldToScreen(cam, stone.x, stone.y);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const dy = (i - 2) * cam.scale * 0.17;
+    const len = cam.scale * (0.9 + seeded(i * 7 + 3) * 0.9);
+    ctx.lineWidth = 2.4 - Math.abs(i - 2) * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(sp.x - cam.scale * 0.3, sp.y + dy);
+    ctx.lineTo(sp.x - cam.scale * 0.3 - len, sp.y + dy * 1.25);
+    ctx.stroke();
+  }
   for (const side of [-1, 1]) {
-    const p = worldToScreen(cam, stone.x + 0.42, stone.y + side * 0.52);
-    const bob = Math.sin(timeMs / 70 + side) * 3;
-    drawFigure(ctx, p.x, p.y + bob * 0.4, Math.max(15, cam.scale * 0.46), team.colour, side * 0.35);
-    // The brush, scrubbing side to side in front of the stone.
-    const brush = worldToScreen(cam, stone.x + 0.38, stone.y + side * 0.2);
-    const scrub = Math.sin(timeMs / 45 + side * 2) * cam.scale * 0.12;
+    const p = worldToScreen(cam, stone.x + 0.48, stone.y + side * 0.62);
+    const bob = Math.sin(timeMs / 60 + side) * 4.5;
+    drawFigure(ctx, p.x, p.y + bob * 0.45, Math.max(21, cam.scale * 0.66), team.colour, side * 0.42);
+    // The brush, scrubbing hard side to side in front of the stone.
+    const brush = worldToScreen(cam, stone.x + 0.42, stone.y + side * 0.22);
+    const scrub = Math.sin(timeMs / 38 + side * 2) * cam.scale * 0.17;
     ctx.strokeStyle = '#7a5230';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(brush.x, brush.y + scrub);
     ctx.stroke();
     ctx.fillStyle = team.dark;
-    roundRect(ctx, brush.x - 4, brush.y + scrub - cam.scale * 0.16, 9, cam.scale * 0.32, 3);
+    roundRect(ctx, brush.x - 6, brush.y + scrub - cam.scale * 0.24, 13, cam.scale * 0.48, 4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    roundRect(ctx, brush.x - 6, brush.y + scrub - cam.scale * 0.24, 13, 4, 2);
     ctx.fill();
   }
 }
